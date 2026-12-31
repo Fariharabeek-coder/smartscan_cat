@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf, mark_editor, badge, filters, pager %}
+{% block title %}Marks Management{% endblock %}
+{% block content %}
+{% if edit %}
+<form class="card card-body" id="marksForm" method="post" action="{{ url_for('results.edit_marks', result_id=edit.id) }}" data-recalc="{{ url_for('results.recalc', exam_id=edit.exam_id) }}">
+  {{ csrf() }}
+  <h5>{{ edit.student.register_number }} {{ badge(edit.status) }}</h5>
+  <p>{{ edit.exam.name }}{% if edit.answer_sheet_id %} · <a href="{{ url_for('scan.verify', sheet_id=edit.answer_sheet_id) }}">view scanned sheet</a>{% endif %}</p>
+  {% if edit.status == 'published' %}<div class="alert alert-warning">Saving withdraws this published result until you publish it again.</div>{% endif %}
+  {{ mark_editor(edit.exam, values, {'mains': {}}) }}
+  <div class="d-flex gap-2 mt-3"><button type="submit" class="btn btn-outline-secondary" value="verify">Save as verified</button><button type="submit" class="btn btn-teal" value="approve">Save and approve</button><a class="btn btn-link" href="{{ url_for('results.marks') }}">Cancel</a></div>
+</form>
+<div class="card card-body mt-3"><h6>Examination history</h6>
+  <ul class="mb-0">{% for r in history %}<li><a href="{{ url_for('results.edit_marks', result_id=r.id) }}">{{ r.exam.name }}</a>: {{ r.grand_total }}/{{ r.max_total }} ({{ r.percentage }}%)</li>{% endfor %}</ul></div>
+{% else %}
+{{ filters(subjects) }}
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+  <thead><tr><th>Register no.</th><th>Exam</th><th>Obtained</th><th>Max</th><th>%</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for r in page.items %}
+    <tr><td><a href="{{ url_for('manage.student_history', student_id=r.student_id) }}">{{ r.student.register_number }}</a></td><td>{{ r.exam.subject.code }} {{ r.exam.cat_type }}</td><td>{{ r.grand_total }}</td><td>{{ r.max_total }}</td><td>{{ r.percentage }}</td><td>{{ badge(r.status) }}</td>
+      <td class="text-nowrap"><button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#d{{ r.id }}">Questions</button> <a class="btn btn-sm btn-teal" href="{{ url_for('results.edit_marks', result_id=r.id) }}">Edit</a></td></tr>
+    <tr class="collapse" id="d{{ r.id }}"><td colspan="7"><div class="chips">{% for m in details[r.id] %}<span>Q{{ m.main_no }}{% if m.sub_label %}({{ m.sub_label }}){% endif %}{% if m.division %}({{ m.division }}){% endif %} <b>{{ m.marks_obtained if m.marks_obtained is not none else '-' }}</b>/{{ m.max_marks }}</span>{% endfor %}</div></td></tr>
+  {% else %}<tr><td colspan="7" class="text-muted">No verified marks match these filters.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{{ pager(page) }}
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if edit %}<script src="{{ url_for('static', filename='js/marks.js') }}"></script>{% endif %}{% endblock %}

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf, badge, filters, pager %}
+{% block title %}Results{% endblock %}
+{% block content %}
+{% if pending %}<div class="card card-body mb-3"><h6>Extracted, waiting for verification ({{ pending|length }})</h6>
+  <div class="d-flex flex-wrap gap-2">{% for s in pending %}<a class="btn btn-sm btn-outline-warning" href="{{ url_for('scan.verify', sheet_id=s.id) }}">{{ s.original_filename }}</a>{% endfor %}</div></div>{% endif %}
+{{ filters(subjects) }}
+<form method="post" action="{{ url_for('results.action') }}" data-confirm="Apply this to the selected results?">
+  {{ csrf() }}
+  <div class="d-flex flex-wrap gap-2 mb-2">
+    <button class="btn btn-sm btn-outline-primary" name="action" value="approved">Approve</button>
+    <button class="btn btn-sm btn-teal" name="action" value="published">Publish</button>
+    <button class="btn btn-sm btn-outline-secondary" name="action" value="unpublished">Unpublish</button>
+    <button class="btn btn-sm btn-outline-danger" name="action" value="rejected">Reject</button>
+    <a class="btn btn-sm btn-outline-success ms-auto" href="{{ url_for('results.download', exam_id=None, subject_id=request.args.get('subject')) }}">Export to Excel</a>
+  </div>
+  <div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th><input type="checkbox" class="form-check-input" id="selectAll" aria-label="Select all"></th><th>Register no.</th><th>Exam</th><th>Total</th><th>%</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for r in page.items %}<tr><td><input type="checkbox" class="form-check-input row-check" name="ids" value="{{ r.id }}" aria-label="Select"></td><td>{{ r.student.register_number }}</td><td>{{ r.exam.subject.code }} {{ r.exam.cat_type }}</td><td>{{ r.grand_total }}/{{ r.max_total }}</td><td>{{ r.percentage }}</td><td>{{ badge(r.status) }}</td><td><a href="{{ url_for('results.edit_marks', result_id=r.id) }}">Edit marks</a></td></tr>
+    {% else %}<tr><td colspan="7" class="text-muted">No results yet.</td></tr>{% endfor %}</tbody></table></div></div>
+</form>
+{{ pager(page) }}
+{% endblock %}

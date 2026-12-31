@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf, badge, pager %}
+{% block title %}Scanning History{% endblock %}
+{% block content %}
+<div class="card card-body mb-3"><h5>Sheets needing attention</h5>
+<div class="table-responsive"><table class="table table-sm align-middle"><tbody>
+{% for s in pending %}<tr><td>{{ s.original_filename }}<div class="small text-muted">{{ s.exam.name }}</div>{% if s.error_message %}<div class="small text-danger">{{ s.error_message }}</div>{% endif %}</td><td>{{ badge(s.status) }}</td>
+<td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('scan.processing' if s.page_image_path else 'scan.preview', sheet_id=s.id) }}">Reprocess</a>{% if s.page_image_path %} <a class="btn btn-sm btn-teal" href="{{ url_for('scan.verify', sheet_id=s.id) }}">Verify</a>{% endif %}
+<form class="d-inline" method="post" action="{{ url_for('scan.delete_sheet', sheet_id=s.id) }}" data-confirm="Remove this upload?">{{ csrf() }}<button class="btn btn-sm btn-outline-danger">Remove</button></form></td></tr>
+{% else %}<tr><td class="text-muted">Nothing is waiting.</td></tr>{% endfor %}</tbody></table></div></div>
+<form class="mb-2"><input class="form-control" name="q" value="{{ q }}" placeholder="Search file, register number or exam, then press Enter"></form>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>When</th><th>Action</th><th>File</th><th>Register no.</th><th>Exam</th><th>OCR</th><th>Extraction</th><th>Verification</th><th>Admin</th><th>Error</th></tr></thead><tbody>
+{% for h in page.items %}<tr><td class="text-nowrap">{{ h.created_at.strftime('%d-%m-%Y %H:%M') }}</td><td>{{ h.action }}</td><td>{{ h.file_name }}</td><td>{{ h.register_number or '' }}</td><td>{{ h.exam_name }}</td><td>{{ h.ocr_status }}</td><td>{{ h.extraction_status }}</td><td>{{ h.verification_status }}</td><td>{{ h.admin.username }}</td><td class="text-danger">{{ h.error_message or '' }}</td></tr>
+{% else %}<tr><td colspan="10" class="text-muted">No history yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{{ pager(page) }}
+{% endblock %}

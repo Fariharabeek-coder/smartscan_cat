@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf, mark_editor, badge %}
+{% block title %}Verify marks{% endblock %}
+{% block content %}
+{% for note in data.get('notes', []) %}<div class="alert py-2">{{ note }}</div>{% endfor %}
+{% if sheet.error_message %}<div class="alert py-2">{{ sheet.error_message }}</div>{% endif %}
+<div class="verify">
+  <section class="card card-body viewer">
+    <div class="d-flex flex-wrap gap-1 mb-2">
+      <select id="imageKind" class="form-select form-select-sm w-auto">
+        {% if sheet.processed_path %}<option value="{{ url_for('scan.sheet_file', sheet_id=sheet.id, kind='processed') }}" data-regions="1">Corrected page</option>{% endif %}
+        <option value="{{ url_for('scan.sheet_file', sheet_id=sheet.id, kind='page') }}">Uploaded front page</option>
+        {% if sheet.original_path.endswith('.pdf') %}{% for n in range(1, sheet.page_count + 1) %}<option value="{{ url_for('scan.pdf_page', sheet_id=sheet.id, page_no=n) }}">Booklet page {{ n }}</option>{% endfor %}{% endif %}
+      </select>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-zoom="0.8">Zoom out</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-zoom="1.25">Zoom in</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="turn">Rotate</button>
+      <label class="form-check-label ms-1"><input type="checkbox" class="form-check-input" id="showRegions"> Cells</label>
+    </div>
+    <div class="viewport"><div class="stage" id="stage"><img id="sheetImage" alt="Scanned front page"><div id="overlay"></div></div></div>
+    <div class="d-flex flex-wrap gap-2 mt-2">
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('scan.processing', sheet_id=sheet.id) }}">Reprocess image</a>
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('scan.preview', sheet_id=sheet.id) }}">Crop or rotate again</a>
+      <form method="post" action="{{ url_for('scan.reject', sheet_id=sheet.id) }}" data-confirm="Reject this extraction?">{{ csrf() }}<button class="btn btn-sm btn-outline-danger">Reject</button></form>
+    </div>
+    {% if not result %}
+    <form method="post" action="{{ url_for('scan.change_exam', sheet_id=sheet.id) }}" class="input-group input-group-sm mt-3">
+      {{ csrf() }}<span class="input-group-text">Wrong exam?</span>
+      <select class="form-select" name="exam_id">{% for e in exams %}<option value="{{ e.id }}" {{ 'selected' if e.id == sheet.exam_id }}>{{ e.name }}</option>{% endfor %}</select>
+      <button class="btn btn-outline-secondary">Change and re-read</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <form class="card card-body" id="marksForm" method="post" action="{{ url_for('scan.save', sheet_id=sheet.id) }}" data-recalc="{{ url_for('results.recalc', exam_id=sheet.exam_id) }}">
+    {{ csrf() }}
+    <h5>Student {% if result %}{{ badge(result.status) }}{% endif %}</h5>
+    <div id="studentNote" class="small mb-1"></div>
+    <div class="row g-2">
+      {% set existing = sheet.student %}
+      {% for name, label, value in [
+        ('register_number','Register number', existing.register_number if existing else meta.register_number.value),
+        ('roll_number','Roll number', existing.roll_number if existing else meta.roll_number.value),
+        ('semester','Semester', existing.semester if existing else sheet.exam.semester),
+        ('year','Year', existing.year if existing else ''),
+        ('section','Section', existing.section if existing else meta.section.value)] %}
+      {% set c = meta.get(name, {}) %}
+      <div class="col-6"><label class="form-label">{{ label }}</label><input class="form-control " name="{{ name }}" value="{{ value or '' }}" {{ 'required' if name == 'register_number' }}></div>
+      {% endfor %}
+      <div class="col-12"><label class="form-label">Department</label><select class="form-select" name="department_id">{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if d.id == (existing.department_id if existing else sheet.exam.department_id) }}>{{ d.code }} - {{ d.name }}</option>{% endfor %}</select></div>
+    </div>
+
+    <h5 class="mt-4">Examination</h5>
+    <table class="table table-sm"><thead><tr><th></th><th>Selected exam</th><th>Read from sheet</th></tr></thead><tbody>
+      {% for label, expected, key in [('CAT', sheet.exam.cat_type, 'cat_type'), ('Subject code', sheet.exam.subject.code, 'subject_code'), ('Subject title', sheet.exam.subject.title, 'subject_title'), ('Date', sheet.exam.exam_date.isoformat(), 'exam_date'), ('Session', sheet.exam.session, 'session'), ('Semester', sheet.exam.semester|string, 'semester'), ('Branch', sheet.exam.department.code, 'branch')] %}
+      {% set c = meta[key] %}
+      {% set same = c.value and c.value|string|lower|replace(' ','') == expected|lower|replace(' ','') %}
+      <tr><th>{{ label }}</th><td>{{ expected }}</td><td>{{ c.value or 'not read' }}{% if c.value and not same and key in ['cat_type','subject_code','exam_date','session'] %} (differs){% endif %}</td></tr>
+      {% endfor %}
+    </tbody></table>
+    <div class="row g-2">
+      <div class="col-4"><label class="form-label">Pages used</label><input class="form-control" type="number" min="0" name="pages_used" value="{{ (result.pages_used if result else meta.pages_used.value) or '' }}"></div>
+      <div class="col-8"><label class="form-label">Grand total in words</label><input class="form-control" name="grand_total_words" value="{{ (result.written_total_words if result else data.grand_total_words.value) or '' }}"></div>
+    </div>
+
+    <h5 class="mt-4">Question-wise marks</h5>
+    {% set written = {'mains': data.main_totals, 'part_a_total': data.part_a_total.value, 'part_bc_total': data.part_bc_total.value, 'grand_total': result.written_total if result else data.grand_total.value} %}
+    {{ mark_editor(sheet.exam, values, written) }}
+    <div class="form-check"><input class="form-check-input" type="checkbox" name="replace" value="1" id="replace"><label class="form-check-label" for="replace">Replace existing marks if this student already has them for this exam.</label></div>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      <button type="submit" class="btn btn-outline-secondary" value="verify">Save as verified</button>
+      <button type="submit" class="btn btn-teal" value="approve">Approve and save</button>
+    </div>
+  </form>
+</div>
+<script type="application/json" id="regions">{{ data.get('regions', [])|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/marks.js') }}"></script>
+<script src="{{ url_for('static', filename='js/verification.js') }}"></script>
+{% endblock %}

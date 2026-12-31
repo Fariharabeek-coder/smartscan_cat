@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf %}
+{% block title %}Upload Answer Booklet{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="card card-body" id="uploadForm">
+  {{ csrf() }}<input type="hidden" name="source" value="upload">
+  <label class="form-label" for="exam">Examination</label>
+  <select id="exam" name="exam_id" class="form-select mb-3" required>{% for e in exams %}<option value="{{ e.id }}">{{ e.name }}</option>{% else %}<option value="">Create an examination first</option>{% endfor %}</select>
+  <label class="drop" id="drop" for="file">
+    <i class="bi bi-cloud-arrow-up"></i>
+    <b>Drop a front-page image or the full booklet PDF here</b>
+    <span>or click to browse. JPG, PNG or PDF, up to {{ max_mb }} MB.</span>
+  </label>
+  <input type="file" name="file" id="file" accept=".jpg,.jpeg,.png,.pdf" class="visually-hidden" required>
+  <div id="filePreview" class="mt-3"></div>
+  <div class="d-flex gap-2 mt-3">
+    <button class="btn btn-teal">Upload and preview</button>
+    <button type="reset" class="btn btn-outline-secondary" id="removeFile">Remove file</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/upload.js') }}"></script>{% endblock %}

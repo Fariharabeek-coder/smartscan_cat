@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf %}
+{% block title %}Student results{% endblock %}
+{% block public %}
+{% if not student %}
+<div class="auth-card card">
+  <div class="auth-side"><span class="mark">SS</span><h1>CAT results</h1><p>Kings College of Engineering</p></div>
+  <form method="post" class="auth-form">{{ csrf() }}<h2>View your result</h2>
+    <label class="form-label">Register number</label><input class="form-control mb-2" name="register_number" inputmode="numeric">
+    <label class="form-label">or Roll number</label><input class="form-control mb-2" name="roll_number">
+    <label class="form-label">Access code from the college</label><input class="form-control mb-3" name="access_code" required autocomplete="off">
+    <button class="btn btn-teal w-100">View result</button></form>
+</div>
+{% else %}
+<div class="portal">
+  <div class="card card-body mb-3"><div class="d-flex justify-content-between"><h4>{{ student.register_number }}</h4><form method="post" action="{{ url_for('portal.logout') }}">{{ csrf() }}<button class="btn btn-sm btn-outline-secondary">Sign out</button></form></div>
+    <div>Register {{ student.register_number }} · Roll {{ student.roll_number or '-' }} · {{ student.department.name if student.department else '' }} · Semester {{ student.semester or '-' }}</div></div>
+  {% for r, marks in details %}
+  <div class="card card-body mb-3"><h5>{{ r.exam.cat_type }} · {{ r.exam.subject.code }} {{ r.exam.subject.title }}</h5>
+    <div class="text-muted mb-2">Exam date {{ r.exam.exam_date.strftime('%d-%m-%Y') }}</div>
+    {% for part, title in [('A','Part A'),('BC','Part B & C')] %}<h6 class="mt-2">{{ title }}</h6><div class="chips">{% for m in marks if m.part == part %}<span>Q{{ m.main_no }}{% if m.sub_label %}({{ m.sub_label }}){% endif %}{% if m.division %}({{ m.division }}){% endif %} <b>{{ m.marks_obtained if m.marks_obtained is not none else '-' }}</b>/{{ m.max_marks }}</span>{% endfor %}</div>{% endfor %}
+    <div class="summary mt-3"><div><span>Part A</span><b>{{ r.part_a_total }}</b></div><div><span>Part B & C</span><b>{{ r.part_bc_total }}</b></div><div><span>Grand Total</span><b>{{ r.grand_total }}</b></div><div><span>Maximum</span><b>{{ r.max_total }}</b></div><div><span>Percentage</span><b>{{ r.percentage }}%</b></div></div>
+    <div class="mt-2">Result status: <b>{{ 'Pass' if r.percentage >= 50 else 'Below pass mark' }}</b></div>
+  </div>
+  {% else %}<div class="card card-body">No results have been published for you yet.</div>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

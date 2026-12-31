@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf %}
+{% block title %}Admin sign in{% endblock %}
+{% block public %}
+<div class="auth-card card">
+  <div class="auth-side">
+    <span class="mark">SS</span>
+    <h1>SmartScan for Examination</h1>
+    <p>Kings College of Engineering</p>
+    <p class="small">Scan the CAT front page, check the marks, publish the result.</p>
+  </div>
+  <form method="post" class="auth-form">
+    {{ csrf() }}
+    <h2>Admin sign in</h2>
+    <label class="form-label" for="u">Username</label><input id="u" class="form-control mb-3" name="username" required autocomplete="username">
+    <label class="form-label" for="p">Password</label><input id="p" class="form-control mb-4" type="password" name="password" required autocomplete="current-password">
+    <button class="btn btn-teal w-100">Sign in</button>
+    <a class="d-block text-center mt-3" href="{{ url_for('portal.login') }}">Student result portal</a>
+  </form>
+</div>
+{% endblock %}

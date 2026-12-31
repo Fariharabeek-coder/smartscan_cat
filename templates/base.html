@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}SmartScan{% endblock %} | SmartScan for Examination</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/icons.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body>
+{% if current_user.is_authenticated and not request.path.startswith('/portal') %}
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><span class="mark">SS</span><div>SmartScan<small>for Examination</small></div></div>
+  <nav>
+    {% for endpoint, icon, label in [
+      ('main.dashboard','bi-grid-1x2','Dashboard'), ('scan.scan','bi-camera','Scan Examination'),
+      ('scan.upload','bi-cloud-arrow-up','Upload Answer Booklet'), ('manage.students','bi-people','Student Management'),
+      ('manage.exams','bi-journal-text','Exam Management'), ('results.marks','bi-123','Marks Management'),
+      ('results.results','bi-award','Results'), ('results.excel','bi-file-earmark-spreadsheet','Excel Reports'),
+      ('main.history','bi-clock-history','Scanning History'), ('main.settings','bi-gear','Settings')] %}
+    <a href="{{ url_for(endpoint) }}" class="{{ 'active' if request.endpoint == endpoint }}"><i class="bi {{ icon }}"></i>{{ label }}</a>
+    {% endfor %}
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button><i class="bi bi-box-arrow-left"></i>Logout</button>
+    </form>
+  </nav>
+</aside>
+<div class="content">
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="Menu"><i class="bi bi-list"></i></button>
+    <h1>{{ self.title() }}</h1>
+    <span class="who">{{ current_user.full_name }}</span>
+  </header>
+  <main>{% include 'flashes.html' %}{% block content %}{% endblock %}</main>
+</div>
+{% else %}
+<main class="public">{% include 'flashes.html' %}{% block public %}{% endblock %}</main>
+{% endif %}
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

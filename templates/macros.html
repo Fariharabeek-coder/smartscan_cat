@@ -1,0 +1,62 @@
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro badge(status) %}<span class="pill pill-{{ status }}">{{ status|title }}</span>{% endmacro %}
+
+{% macro pager(page) %}
+{% if page.pages > 1 %}
+<div class="d-flex gap-2 align-items-center mt-3">
+  {% set args = request.args.to_dict() %}
+  {% if page.has_prev %}{% set _ = args.update({'page': page.prev_num}) %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for(request.endpoint, **args) }}">Previous</a>{% endif %}
+  <span>Page {{ page.page }} of {{ page.pages }}</span>
+  {% if page.has_next %}{% set _ = args.update({'page': page.next_num}) %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for(request.endpoint, **args) }}">Next</a>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro filters(subjects) %}
+<form class="card card-body mb-3"><div class="row g-2">
+  <div class="col-6 col-md-2"><input class="form-control" name="register" placeholder="Register no." value="{{ request.args.get('register','') }}"></div>
+  <div class="col-6 col-md-2"><input class="form-control" name="roll" placeholder="Roll no." value="{{ request.args.get('roll','') }}"></div>
+  <div class="col-6 col-md-2"><select class="form-select" name="cat"><option value="">All CAT</option>{% for c in ['CAT I','CAT II','CAT III'] %}<option {{ 'selected' if request.args.get('cat')==c }}>{{ c }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><select class="form-select" name="subject"><option value="">All subjects</option>{% for s in subjects %}<option value="{{ s.id }}" {{ 'selected' if request.args.get('subject')==s.id|string }}>{{ s.code }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-1"><input class="form-control" name="semester" type="number" min="1" max="10" placeholder="Sem" value="{{ request.args.get('semester','') }}"></div>
+  <div class="col-6 col-md-2"><select class="form-select" name="status"><option value="">Any status</option>{% for s in ['verified','approved','published','rejected'] %}<option value="{{ s }}" {{ 'selected' if request.args.get('status')==s }}>{{ s|title }}</option>{% endfor %}</select></div>
+  <div class="col-12 col-md-1"><button class="btn btn-teal w-100">Filter</button></div>
+</div></form>
+{% endmacro %}
+
+{% macro mark_editor(exam, values, written) %}
+<div class="table-responsive"><table class="table table-sm align-middle marks-table">
+  <thead><tr><th>Question</th><th>Status</th><th>Mark</th><th>Max</th><th>Move to</th></tr></thead>
+  <tbody>
+  {% for q in exam.questions %}
+    {% set v = values.get(q.label, {'status':'unreadable','marks':None,'confidence':0}) %}
+    <tr class="q-row" data-label="{{ q.label }}">
+      <td>{{ q.label }}</td>
+      <td><select class="form-select form-select-sm q-status" name="status_{{ q.id }}">
+        {% for s, text in [('attempted','Attempted'),('not_attempted','Not attempted'),('unreadable','Unreadable')] %}<option value="{{ s }}" {{ 'selected' if v.status==s }}>{{ text }}</option>{% endfor %}
+      </select></td>
+      <td><input class="form-control form-control-sm q-mark" type="number" step="0.5" min="0" max="{{ q.max_marks }}" name="marks_{{ q.id }}" value="{{ v.marks if v.marks is not none else '' }}" inputmode="decimal"></td>
+      <td>{{ q.max_marks }}</td>
+      <td><select class="form-select form-select-sm q-move"><option value="">-</option>{% for other in exam.questions if other.id != q.id %}<option>{{ other.label }}</option>{% endfor %}</select></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<h6 class="mt-3">Totals handwritten on the sheet</h6>
+<div class="row g-2">
+  {% for main in exam.questions|selectattr('part','equalto','BC')|map(attribute='main_no')|unique %}
+  <div class="col-4 col-lg-2"><label class="form-label">Q{{ main }} total</label><input class="form-control" type="number" step="0.5" name="main_total_{{ main }}" value="{{ written.mains.get(main|string,'') }}"></div>
+  {% endfor %}
+  {% for name, text in [('part_a_total','Part A'),('part_bc_total','Part B & C'),('grand_total','Grand')] %}
+  <div class="col-4 col-lg-2"><label class="form-label">{{ text }}</label><input class="form-control" type="number" step="0.5" name="{{ name }}" value="{{ written.get(name) or '' }}"></div>
+  {% endfor %}
+</div>
+<div class="summary mt-3">
+  <div><span>Part A</span><b id="sumA">-</b></div><div><span>Part B & C</span><b id="sumBC">-</b></div>
+  <div><span>Grand Total</span><b id="sumTotal">-</b></div><div><span>Maximum</span><b id="sumMax">-</b></div>
+  <div><span>Percentage</span><b id="sumPct">-</b></div>
+</div>
+<div id="problems" class="mt-2"></div>
+<div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="ack_mismatch" value="1" id="ack"><label class="form-check-label" for="ack">I checked the sheet. Save despite any total or detail mismatch.</label></div>
+{% endmacro %}

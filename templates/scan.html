@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf %}
+{% block title %}Scan Examination{% endblock %}
+{% block content %}
+<form method="post" action="{{ url_for('scan.upload') }}" enctype="multipart/form-data" id="cameraForm" class="card card-body">
+  {{ csrf() }}<input type="hidden" name="source" value="camera">
+  <label class="form-label" for="exam">Examination</label>
+  <select id="exam" name="exam_id" class="form-select mb-3" required>{% for e in exams %}<option value="{{ e.id }}">{{ e.name }}</option>{% else %}<option value="">Create an examination first</option>{% endfor %}</select>
+  <div class="camera-stage">
+    <video id="video" playsinline muted hidden></video>
+    <canvas id="shot" hidden></canvas>
+    <div id="guide" hidden></div>
+    <p id="cameraMsg">Place the booklet flat in good light, fill the frame with the front page.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <button type="button" class="btn btn-teal" id="openCam">Open camera</button>
+    <button type="button" class="btn btn-outline-secondary" id="switchCam" hidden>Switch camera</button>
+    <button type="button" class="btn btn-navy" id="capture" hidden>Capture front page</button>
+    <button type="button" class="btn btn-outline-secondary" id="retake" hidden>Retake</button>
+    <button class="btn btn-teal" id="use" hidden>Use this photo</button>
+  </div>
+  <input type="file" name="file" id="cameraFile" accept="image/jpeg" hidden>
+</form>
+<p class="text-muted small mt-2">Camera access needs localhost or HTTPS. On a phone, you can also use Upload Answer Booklet and pick "Camera" in the file chooser.</p>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/camera.js') }}"></script>{% endblock %}

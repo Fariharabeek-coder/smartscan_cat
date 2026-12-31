@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import badge %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="stats">
+  {% for label, value, icon in stats %}<div class="card stat"><i class="bi {{ icon }}"></i><b>{{ value }}</b><span>{{ label }}</span></div>{% endfor %}
+</div>
+<div class="row g-3">
+  {% for id, title in [('exam','Exam-wise average %'),('subject','Subject-wise average %'),('bands','Student performance'),('scans','Scanning success and failure')] %}
+  <div class="col-lg-6"><div class="card card-body"><h5>{{ title }}</h5><div class="chart-box"><canvas id="chart-{{ id }}"></canvas></div></div></div>
+  {% endfor %}
+  <div class="col-lg-6"><div class="card card-body h-100"><h5>Recent scanning activity</h5>
+    <ul class="list-group list-group-flush">{% for a in activity %}<li class="list-group-item"><b>{{ a.action|title }}</b> · {{ a.register_number or a.file_name }}<div class="small text-muted">{{ a.created_at.strftime('%d %b %H:%M') }} · {{ a.exam_name }}</div></li>{% else %}<li class="list-group-item text-muted">No scans yet. Start with Scan Examination.</li>{% endfor %}</ul></div></div>
+  <div class="col-lg-6"><div class="card card-body h-100"><h5>Latest answer sheets</h5>
+    <ul class="list-group list-group-flush">{% for s in sheets %}<li class="list-group-item d-flex justify-content-between gap-2"><a href="{{ url_for('scan.verify', sheet_id=s.id) }}">{{ s.student.register_number if s.student else s.original_filename }}</a>{{ badge(s.status) }}</li>{% else %}<li class="list-group-item text-muted">Nothing uploaded yet.</li>{% endfor %}</ul></div></div>
+</div>
+<script type="application/json" id="chartData">{{ charts|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

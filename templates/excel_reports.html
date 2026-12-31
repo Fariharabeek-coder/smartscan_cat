@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Excel Reports{% endblock %}
+{% block content %}
+<p class="text-muted">Reports contain approved and published results, built fresh from MySQL.</p>
+<div class="row g-3">
+  <div class="col-md-6"><div class="card card-body h-100"><h5>All results</h5><p>One sheet per examination.</p><a class="btn btn-teal" href="{{ url_for('results.download') }}">Download all</a></div></div>
+  <div class="col-md-6"><form class="card card-body h-100" action="{{ url_for('results.download') }}"><h5>Exam-wise</h5><select class="form-select mb-2" name="exam_id" required>{% for e in exams %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select><button class="btn btn-teal">Download exam report</button></form></div>
+  <div class="col-md-6"><form class="card card-body h-100" action="{{ url_for('results.download') }}"><h5>Subject-wise</h5><select class="form-select mb-2" name="subject_id" required>{% for s in subjects %}<option value="{{ s.id }}">{{ s.code }} - {{ s.title }}</option>{% endfor %}</select><button class="btn btn-teal">Download subject report</button></form></div>
+  <div class="col-md-6"><form class="card card-body h-100" action="{{ url_for('results.download') }}"><h5>Individual student</h5><input class="form-control mb-2" name="register" placeholder="Register number" required><button class="btn btn-teal">Download student report</button></form></div>
+</div>
+{% endblock %}

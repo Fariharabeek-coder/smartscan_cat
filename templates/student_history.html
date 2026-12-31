@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import badge %}
+{% block title %}Examination history{% endblock %}
+{% block content %}
+<div class="card card-body"><h5>{{ student.register_number }}</h5>
+<div class="table-responsive"><table class="table"><thead><tr><th>Examination</th><th>Total</th><th>%</th><th>Status</th><th></th></tr></thead><tbody>
+{% for r in results %}<tr><td>{{ r.exam.name }}</td><td>{{ r.grand_total }}/{{ r.max_total }}</td><td>{{ r.percentage }}</td><td>{{ badge(r.status) }}</td><td><a href="{{ url_for('results.edit_marks', result_id=r.id) }}">Open</a></td></tr>
+{% else %}<tr><td colspan="5" class="text-muted">No examination records yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

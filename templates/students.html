@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf, pager %}
+{% block title %}Student Management{% endblock %}
+{% block content %}
+<form method="post" class="card card-body mb-3">
+  {{ csrf() }}<h5>{{ 'Edit student' if edit else 'Add student' }}</h5><input type="hidden" name="id" value="{{ edit.id if edit else '' }}">
+  <div class="row g-2">
+    {% for name, label, size in [('register_number','Register number',3),('roll_number','Roll number',5),('semester','Semester',1),('year','Year',1),('section','Section',2)] %}
+    <div class="col-6 col-lg-{{ size }}"><input class="form-control" name="{{ name }}" placeholder="{{ label }}" value="{{ (edit[name] if edit else '') or '' }}" {{ 'required' if name == 'register_number' }}></div>
+    {% endfor %}
+    <div class="col-md-6"><select class="form-select" name="department_id">{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if edit and edit.department_id == d.id }}>{{ d.code }} - {{ d.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-6"><button class="btn btn-teal">Save student</button> {% if edit %}<a href="{{ url_for('manage.students') }}" class="btn btn-link">Cancel</a>{% endif %}</div>
+  </div>
+</form>
+<div class="card card-body mb-3">
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <form method="post" action="{{ url_for('manage.import_students') }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2">{{ csrf() }}<input type="file" class="form-control w-auto mw-100" name="file" accept=".xlsx" required><button class="btn btn-outline-primary">Import from Excel</button></form>
+    <a href="{{ url_for('manage.import_template') }}">Import template</a>
+    <form method="post" action="{{ url_for('manage.access_codes') }}" class="ms-auto">{{ csrf() }}<input type="hidden" name="scope" value="missing"><button class="btn btn-outline-secondary">Generate missing access codes</button></form>
+  </div>
+  <div class="small text-muted mt-1">The downloaded code file is the only copy. Give each student their own code.</div>
+</div>
+<form class="row g-2 mb-3">
+  <div class="col-md-5"><input class="form-control" name="q" placeholder="Search register or roll number" value="{{ q }}"></div>
+  <div class="col-6 col-md-4"><select class="form-select" name="department_id"><option value="">All departments</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if request.args.get('department_id')==d.id|string }}>{{ d.code }}</option>{% endfor %}</select></div>
+  <div class="col-3 col-md-2"><input class="form-control" name="semester" placeholder="Sem" value="{{ request.args.get('semester','') }}"></div>
+  <div class="col-3 col-md-1"><button class="btn btn-teal w-100">Go</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+  <thead><tr><th>Register no.</th><th>Roll</th><th>Department</th><th>Sem</th><th>Code</th><th>Actions</th></tr></thead>
+  <tbody>{% for s in page.items %}<tr><td>{{ s.register_number }}</td><td>{{ s.roll_number or '' }}</td><td>{{ s.department.code if s.department else '' }}</td><td>{{ s.semester or '' }}</td><td>{{ 'Issued' if s.access_code_hash else '-' }}</td>
+    <td class="text-nowrap"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('manage.student_history', student_id=s.id) }}">History</a> <a class="btn btn-sm btn-outline-primary" href="{{ url_for('manage.students', edit=s.id) }}">Edit</a>
+      <form class="d-inline" method="post" action="{{ url_for('manage.access_codes') }}" data-confirm="Issue a new code? The old one stops working.">{{ csrf() }}<input type="hidden" name="student_id" value="{{ s.id }}"><button class="btn btn-sm btn-outline-secondary">New code</button></form>
+      <form class="d-inline" method="post" action="{{ url_for('manage.delete_student', student_id=s.id) }}" data-confirm="Delete this student?">{{ csrf() }}<button class="btn btn-sm btn-outline-danger">Delete</button></form></td></tr>
+  {% else %}<tr><td colspan="6" class="text-muted">No students found.</td></tr>{% endfor %}</tbody></table></div></div>
+{{ pager(page) }}
+{% endblock %}
